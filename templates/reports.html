@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Tax Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tax Reports (PDF)</h1>
+        <p class="page-subtitle">Generate and download complete FY {{ active_fy }} tax planning reports including AI recommendations.</p>
+    </div>
+    <form action="{{ url_for('generate_report') }}" method="POST" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-navy btn-sm"><i class="bi bi-file-earmark-plus me-1"></i>Generate &amp; Save</button>
+        <button type="submit" name="download_now" value="1" class="btn btn-navy btn-sm"><i class="bi bi-download me-1"></i>Generate &amp; Download PDF</button>
+    </form>
+</div>
+
+<div class="app-card p-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-8">
+            <h6 class="fw-bold mb-1" style="color:var(--navy-900);">What is included in your FY {{ active_fy }} PDF report?</h6>
+            <p class="small text-muted mb-0">
+                User income details, entered &amp; eligible deductions, taxable income, complete Old &amp; New Regime calculations,
+                slab breakdowns, side-by-side comparison, AI-generated summary, personalised recommendations, and final tax-saving summary.
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <div class="small text-muted">Current Savings Estimate</div>
+            <div class="h4 fw-bold text-success tabular-nums mb-0">{{ comparison.potential_savings | inr }}</div>
+            <div class="small text-muted">Recommended: <strong>{{ comparison.recommended_name }}</strong></div>
+        </div>
+    </div>
+</div>
+
+<div class="app-card p-4">
+    <h6 class="fw-bold mb-3" style="color:var(--navy-900);">Generated Report Archive</h6>
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table table-navy mb-0 rounded overflow-hidden">
+            <thead>
+                <tr>
+                    <th>Report File</th>
+                    <th>FY</th>
+                    <th>Recommended</th>
+                    <th class="text-end">Old Tax</th>
+                    <th class="text-end">New Tax</th>
+                    <th class="text-end">Savings</th>
+                    <th>Generated</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td class="small fw-semibold">{{ r.file_name }}</td>
+                    <td>{{ r.financial_year }}</td>
+                    <td><span class="badge bg-success-subtle text-success">{{ r.recommended_regime|upper }}</span></td>
+                    <td class="text-end tabular-nums">{{ r.old_tax_payable | inr }}</td>
+                    <td class="text-end tabular-nums">{{ r.new_tax_payable | inr }}</td>
+                    <td class="text-end tabular-nums text-success fw-semibold">{{ r.potential_savings | inr }}</td>
+                    <td class="small text-muted">{{ r.generated_at }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('download_report', report_id=r.id) }}" class="btn btn-sm btn-navy">
+                            <i class="bi bi-download me-1"></i>PDF
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-file-earmark-pdf fs-1 opacity-50"></i>
+        <p class="mt-2 mb-0 small">No PDF reports generated yet. Click <strong>Generate &amp; Download PDF</strong> above to create your first report.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

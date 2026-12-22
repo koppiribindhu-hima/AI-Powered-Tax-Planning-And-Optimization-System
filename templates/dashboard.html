@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+{% set best = comparison.new if comparison.recommended_regime == 'new' else comparison.old %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tax Planning Dashboard</h1>
+        <p class="page-subtitle">FY {{ active_fy }} (AY {{ comparison.assessment_year }}) &middot; Welcome, {{ current_user.full_name }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('income') }}" class="btn btn-outline-navy btn-sm"><i class="bi bi-wallet2 me-1"></i>Update Income</a>
+        <a href="{{ url_for('deductions') }}" class="btn btn-outline-navy btn-sm"><i class="bi bi-list-check me-1"></i>Update Deductions</a>
+        <form action="{{ url_for('generate_report') }}" method="POST" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="download_now" value="1">
+            <button type="submit" class="btn btn-navy btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF Report</button>
+        </form>
+    </div>
+</div>
+
+<!-- 6 KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Annual Income</div>
+            <div class="kpi-value">{{ comparison.old.gross_total_income | inr }}</div>
+            <div class="kpi-sub">Gross total across all income heads</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Eligible Deductions</div>
+            <div class="kpi-value">{{ best.total_deductions | inr }}</div>
+            <div class="kpi-sub">Old: {{ comparison.old.total_deductions | inr }} &middot; New: {{ comparison.new.total_deductions | inr }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Taxable Income ({{ 'New' if comparison.recommended_regime == 'new' else 'Old' }})</div>
+            <div class="kpi-value">{{ best.taxable_income | inr }}</div>
+            <div class="kpi-sub">Rounded u/s 288A to nearest ₹10</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card kpi-highlight">
+            <div class="kpi-label">Final Tax Payable</div>
+            <div class="kpi-value">{{ best.final_tax_payable | inr }}</div>
+            <div class="kpi-sub">Effective rate: {{ "%.2f"|format(best.effective_tax_rate) }}% (incl. 4% cess)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card kpi-emerald">
+            <div class="kpi-label">Recommended Tax Regime</div>
+            <div class="kpi-value text-success" style="font-size:1.3rem;">{{ comparison.recommended_name }}</div>
+            <div class="kpi-sub">Lower calculated tax liability for FY {{ active_fy }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card kpi-emerald">
+            <div class="kpi-label">Estimated Tax Savings</div>
+            <div class="kpi-value text-success">{{ comparison.potential_savings | inr }}</div>
+            <div class="kpi-sub">vs alternative tax regime</div>
+        </div>
+    </div>
+</div>
+
+<!-- 4 Interactive Chart.js Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="app-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-pie-chart me-1"></i>Income Distribution</h6>
+            <div class="chart-box">
+                <canvas id="incomePieChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="app-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-bar-chart me-1"></i>Old vs New Regime Comparison</h6>
+            <div class="chart-box">
+                <canvas id="regimeBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="app-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-shield-minus me-1"></i>Eligible Deduction Breakdown (Old Regime)</h6>
+            <div class="chart-box">
+                <canvas id="deductionChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="app-card p-3 p-md-4 h-100">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-graph-down-arrow me-1"></i>Tax-Saving Analysis</h6>
+            <div class="chart-box">
+                <canvas id="savingsAnalysisChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recommendations & Quick Access -->
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="app-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="color:var(--navy-900);"><i class="bi bi-lightbulb me-1"></i>Top Personalised Recommendations</h6>
+                <a href="{{ url_for('assistant') }}" class="small fw-semibold text-decoration-none">Ask AI Assistant &rarr;</a>
+            </div>
+            {% for rec in recommendations %}
+            <div class="border rounded-3 p-3 mb-2 bg-light">
+                <span class="badge mb-1" style="background:var(--navy-100);color:var(--navy-900);">{{ rec.category }}</span>
+                <div class="fw-semibold small" style="color:var(--navy-900);">{{ rec.title }}</div>
+                <div class="small text-muted">{{ rec.summary }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="app-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="color:var(--navy-900);"><i class="bi bi-clock-history me-1"></i>Recent Calculations</h6>
+                <span class="badge bg-secondary-subtle text-dark">{{ reports_count }} PDF Reports</span>
+            </div>
+            {% if history %}
+            <div class="table-responsive">
+                <table class="table table-sm small mb-0">
+                    <thead>
+                        <tr><th>FY</th><th class="text-end">Old Tax</th><th class="text-end">New Tax</th><th>Best</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td>{{ h.financial_year }}</td>
+                            <td class="text-end tabular-nums">{{ h.old_tax_payable | inr }}</td>
+                            <td class="text-end tabular-nums">{{ h.new_tax_payable | inr }}</td>
+                            <td><span class="badge bg-success-subtle text-success">{{ h.recommended_regime|upper }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="small text-muted mb-0">No saved calculations yet. Enter your income and deductions to get started.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center my-3">
+    <div class="col-md-9 col-lg-7">
+        <div class="app-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="feature-icon mx-auto"><i class="bi bi-person-plus"></i></div>
+                <h2 class="fw-bold h4" style="color:var(--navy-900);">Create Your Tax Planning Account</h2>
+                <p class="small text-muted mb-0">Your financial information is stored securely with hashed passwords.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('register') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="full_name" name="full_name" placeholder="e.g., Priya Nair" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="password" class="form-label">Password (min 8 chars)</label>
+                        <input type="password" class="form-control" id="password" name="password" minlength="8" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="confirm_password" class="form-label">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="age_group" class="form-label">Age Category</label>
+                        <select class="form-select" id="age_group" name="age_group">
+                            <option value="below_60">Below 60 Years</option>
+                            <option value="senior_60_80">Senior (60–79 Years)</option>
+                            <option value="super_senior_80_plus">Super Senior (80+ Years)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="employment_type" class="form-label">Employment Type</label>
+                        <select class="form-select" id="employment_type" name="employment_type">
+                            <option value="private">Private Sector</option>
+                            <option value="govt">Government Sector</option>
+                            <option value="self_employed">Self-Employed / Business</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="preferred_fy" class="form-label">Preferred Financial Year</label>
+                        <select class="form-select" id="preferred_fy" name="preferred_fy">
+                            {% for fy in supported_fys %}
+                            <option value="{{ fy }}">FY {{ fy }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="city" class="form-label">City (used for HRA metro tier calculation)</label>
+                        <input type="text" class="form-control" id="city" name="city" value="Bengaluru" placeholder="e.g., Mumbai, Delhi, Bengaluru, Jaipur">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-navy w-100 py-2 mt-4">
+                    <i class="bi bi-check2-circle me-1"></i> Create Account
+                </button>
+            </form>
+
+            <p class="text-center small text-muted mt-3 mb-0">
+                Already have an account?
+                <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none" style="color:var(--navy-800);">Login here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

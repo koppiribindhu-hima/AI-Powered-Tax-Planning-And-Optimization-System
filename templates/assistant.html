@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}AI Tax Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">AI Tax-Saving Assistant</h1>
+        <p class="page-subtitle">
+            Grounded strictly in verified FY {{ active_fy }} Indian income tax rules &middot;
+            {% if gemini_enabled %}
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-stars me-1"></i>Google Gemini Connected</span>
+            {% else %}
+            <span class="badge bg-secondary-subtle text-dark"><i class="bi bi-shield-check me-1"></i>Verified Rule-Based Mode</span>
+            {% endif %}
+        </p>
+    </div>
+    <button type="button" id="clearChatBtn" class="btn btn-outline-navy btn-sm"><i class="bi bi-trash3 me-1"></i>Clear Chat</button>
+</div>
+
+<div class="row g-4">
+    <!-- Chat Column -->
+    <div class="col-lg-7">
+        <div class="app-card p-3 p-md-4 h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="chat-chip" data-question="Which tax regime is better for me and why?">Which regime is better?</button>
+                <button type="button" class="chat-chip" data-question="Explain my tax calculation step by step.">Explain step by step</button>
+                <button type="button" class="chat-chip" data-question="What are the deduction limits for 80C, 80D, 80CCD(2), and HRA?">Deduction limits</button>
+                <button type="button" class="chat-chip" data-question="What changed between FY 2025-26 and FY 2026-27?">FY 2025-26 vs 2026-27</button>
+            </div>
+
+            <div id="chatWindow" class="chat-window mb-3 flex-grow-1">
+                {% if not chat_history %}
+                <div class="chat-bubble assistant">
+                    <div class="small text-muted fw-semibold mb-1"><i class="bi bi-shield-check me-1"></i>Tax Saving Assistant</div>
+                    <p class="mb-1">Hello! I can explain Indian income tax slabs, deductions, Section 87A rebate, HRA rules, and your Old vs New Tax Regime comparison for <strong>FY {{ active_fy }}</strong>.</p>
+                    <p class="mb-0 small text-muted">Note: I only use anonymized calculation totals—your name, email, and password are never sent to the AI model.</p>
+                </div>
+                {% endif %}
+                {% for msg in chat_history %}
+                <div class="chat-bubble {{ msg.role }}">
+                    {% if msg.role == 'assistant' %}
+                        <div class="small fw-semibold mb-1 {% if msg.source == 'gemini' %}text-success{% else %}text-muted{% endif %}">
+                            <i class="bi {% if msg.source == 'gemini' %}bi-stars{% else %}bi-shield-check{% endif %} me-1"></i>
+                            {{ 'Google Gemini AI' if msg.source == 'gemini' else 'Verified Tax Rules Assistant' }}
+                        </div>
+                        <div data-md-raw="{{ msg.text }}"></div>
+                    {% else %}
+                        {{ msg.text }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <form id="chatForm" class="d-flex gap-2">
+                <input type="text" id="chatInput" class="form-control" maxlength="1000" placeholder="Ask about deductions, slabs, 87A rebate, or regime comparison..." required>
+                <button type="submit" id="chatSendBtn" class="btn btn-navy px-4"><i class="bi bi-send"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Personalised Recommendations Column -->
+    <div class="col-lg-5">
+        <div class="app-card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="color:var(--navy-900);"><i class="bi bi-stars me-1"></i>AI Tax-Planning Summary</h6>
+                <button type="button" id="refreshRecsBtn" class="btn btn-sm btn-outline-navy"><i class="bi bi-arrow-clockwise me-1"></i>Generate AI Summary</button>
+            </div>
+            <div id="aiSummaryBox" class="small text-muted bg-light border rounded-3 p-3">
+                {% if saved_recs %}
+                <div class="small fw-semibold text-primary mb-1"><i class="bi bi-clock-history me-1"></i>Latest Saved Summary ({{ saved_recs[0].source }})</div>
+                <div data-md-raw="{{ saved_recs[0].recommendation_text }}"></div>
+                {% else %}
+                Click <strong>Generate AI Summary</strong> to save a personalised summary based on your FY {{ active_fy }} calculation.
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="app-card p-4">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-lightbulb me-1"></i>Personalised Recommendations</h6>
+            {% for rec in recommendations %}
+            <div class="border rounded-3 p-3 mb-2">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <span class="badge" style="background:var(--navy-100);color:var(--navy-900);">{{ rec.category }}</span>
+                    {% if rec.potential_impact > 0 %}
+                    <span class="small fw-semibold text-success tabular-nums">{{ rec.potential_impact | inr }}</span>
+                    {% endif %}
+                </div>
+                <div class="fw-semibold small" style="color:var(--navy-900);">{{ rec.title }}</div>
+                <p class="small text-muted mb-1">{{ rec.summary }}</p>
+                <div class="small text-secondary fst-italic"><strong>Eligibility:</strong> {{ rec.eligibility }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

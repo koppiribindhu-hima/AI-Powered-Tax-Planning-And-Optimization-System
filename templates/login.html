@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center my-4">
+    <div class="col-md-7 col-lg-5">
+        <div class="app-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="feature-icon mx-auto"><i class="bi bi-lock"></i></div>
+                <h2 class="fw-bold h4" style="color:var(--navy-900);">Sign in to your account</h2>
+                <p class="small text-muted mb-0">Access your tax dashboard, comparisons, AI assistant, and PDF reports.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-navy w-100 py-2 mt-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                </button>
+            </form>
+
+            <div class="alert alert-light border mt-4 mb-3 small">
+                <div class="fw-semibold mb-1" style="color:var(--navy-900);">Demo Account (after running <code>seed_data.py</code>):</div>
+                <div>Email: <code>demo@taxassistant.in</code> &middot; Password: <code>DemoPass@123</code></div>
+            </div>
+
+            <p class="text-center small text-muted mb-0">
+                Don't have an account?
+                <a href="{{ url_for('register') }}" class="fw-semibold text-decoration-none" style="color:var(--navy-800);">Create one now</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

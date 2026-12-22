@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Income Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Income Details</h1>
+        <p class="page-subtitle">Enter all annual income sources for FY {{ active_fy }} (AY {{ rules.assessment_year }}). Total is calculated automatically.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="app-card p-4">
+            <form method="POST" action="{{ url_for('income') }}" id="incomeForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="annual_salary" class="form-label">Annual Salary (Gross)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="annual_salary" name="annual_salary" data-income-field="annual_salary" value="{{ income.annual_salary }}">
+                        </div>
+                        <div class="form-text">Basic + DA + HRA + Special Allowances before deductions.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="annual_bonus" class="form-label">Annual Bonus / Variable Pay</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="annual_bonus" name="annual_bonus" data-income-field="annual_bonus" value="{{ income.annual_bonus }}">
+                        </div>
+                        <div class="form-text">Performance bonus, incentives, or ex-gratia received.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="house_property_income" class="form-label">Income from House Property</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" class="form-control tabular-nums" id="house_property_income" name="house_property_income" data-income-field="house_property_income" value="{{ income.house_property_income }}">
+                        </div>
+                        <div class="form-text">Net rental income (enter 0 for self-occupied; enter Section 24(b) interest in Deductions).</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="business_income" class="form-label">Business or Professional Income</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="business_income" name="business_income" data-income-field="business_income" value="{{ income.business_income }}">
+                        </div>
+                        <div class="form-text">Net profit from business, freelancing, or profession.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="capital_gains" class="form-label">Capital Gains</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="capital_gains" name="capital_gains" data-income-field="capital_gains" value="{{ income.capital_gains }}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="capital_gains_type" class="form-label">Capital Gains Tax Treatment</label>
+                        <select class="form-select" id="capital_gains_type" name="capital_gains_type">
+                            <option value="slab" {% if income.capital_gains_type == 'slab' %}selected{% endif %}>Normal Slab Rate</option>
+                            <option value="stcg_111a" {% if income.capital_gains_type == 'stcg_111a' %}selected{% endif %}>Equity STCG u/s 111A (20%)</option>
+                            <option value="ltcg_112a" {% if income.capital_gains_type == 'ltcg_112a' %}selected{% endif %}>Equity LTCG u/s 112A (12.5% above ₹1.25L)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="other_sources_income" class="form-label">Other Sources of Income</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="other_sources_income" name="other_sources_income" data-income-field="other_sources_income" value="{{ income.other_sources_income }}">
+                        </div>
+                        <div class="form-text">Dividends, commission, gifts, or miscellaneous taxable income.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="interest_income" class="form-label">Interest Income</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.01" min="0" class="form-control tabular-nums" id="interest_income" name="interest_income" data-income-field="interest_income" value="{{ income.interest_income }}">
+                        </div>
+                        <div class="form-text">Savings bank, fixed deposit, recurring deposit, or bond interest.</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-4 pt-2 border-top">
+                    <button type="submit" name="after_save" value="stay" class="btn btn-navy px-4">
+                        <i class="bi bi-save me-1"></i> Save Income Details
+                    </button>
+                    <button type="submit" name="after_save" value="deductions" class="btn btn-outline-navy px-4">
+                        Save &amp; Go to Deductions &rarr;
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="kpi-card kpi-highlight p-4 mb-3">
+            <div class="kpi-label">Live Gross Total Income</div>
+            <div class="kpi-value" id="liveTotalIncome" style="font-size:2rem;">{{ income.total_income | inr }}</div>
+            <hr class="border-light opacity-25 my-3">
+            <div class="d-flex justify-content-between small">
+                <span class="opacity-75">Total Salary + Bonus</span>
+                <strong id="liveSalaryTotal" class="tabular-nums">{{ (income.annual_salary + income.annual_bonus) | inr }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small mt-2">
+                <span class="opacity-75">Financial Year</span>
+                <strong>FY {{ active_fy }}</strong>
+            </div>
+        </div>
+
+        <div class="app-card p-3">
+            <h6 class="fw-bold small mb-2" style="color:var(--navy-900);"><i class="bi bi-info-circle me-1"></i>Helpful Notes</h6>
+            <ul class="small text-muted mb-0 ps-3">
+                <li class="mb-1">Standard Deduction (₹75,000 New / ₹50,000 Old) is applied automatically if Salary + Bonus &gt; 0.</li>
+                <li class="mb-1">Section 87A rebate does not offset special-rate equity STCG/LTCG taxes.</li>
+                <li>Figures are stored per financial year so you can compare FY 2025–26 and FY 2026–27 separately.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

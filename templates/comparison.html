@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Regime Comparison{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Old vs New Tax Regime Comparison</h1>
+        <p class="page-subtitle">FY {{ active_fy }} (AY {{ comparison.assessment_year }}) — Clear visual and numerical comparison</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('assistant') }}" class="btn btn-outline-navy btn-sm"><i class="bi bi-stars me-1"></i>Ask AI to Explain</a>
+        <form action="{{ url_for('generate_report') }}" method="POST" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="download_now" value="1">
+            <button type="submit" class="btn btn-navy btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>Export PDF</button>
+        </form>
+    </div>
+</div>
+
+<!-- Highlight Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="regime-card {% if comparison.recommended_regime == 'old' %}recommended{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold" style="color:var(--navy-900);">Old Tax Regime</span>
+                {% if comparison.recommended_regime == 'old' %}<span class="badge-recommended">Recommended</span>{% endif %}
+            </div>
+            <div class="display-6 fw-bold tabular-nums" style="color:var(--navy-900);">{{ comparison.old.final_tax_payable | inr }}</div>
+            <div class="small text-muted mt-1">Taxable Income: <strong>{{ comparison.old.taxable_income | inr }}</strong> &middot; Deductions: <strong>{{ comparison.old.total_deductions | inr }}</strong></div>
+        </div>
+    </div>
+    <div class="col-md-2 d-flex align-items-center justify-content-center">
+        <div class="text-center p-2">
+            <div class="small text-muted fw-semibold text-uppercase">Difference</div>
+            <div class="h4 fw-bold text-success tabular-nums mb-0">{{ comparison.tax_difference | inr }}</div>
+            <div class="small text-muted">savings</div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="regime-card {% if comparison.recommended_regime == 'new' %}recommended{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold" style="color:var(--navy-900);">New Tax Regime (Default)</span>
+                {% if comparison.recommended_regime == 'new' %}<span class="badge-recommended">Recommended</span>{% endif %}
+            </div>
+            <div class="display-6 fw-bold tabular-nums" style="color:var(--navy-900);">{{ comparison.new.final_tax_payable | inr }}</div>
+            <div class="small text-muted mt-1">Taxable Income: <strong>{{ comparison.new.taxable_income | inr }}</strong> &middot; Deductions: <strong>{{ comparison.new.total_deductions | inr }}</strong></div>
+        </div>
+    </div>
+</div>
+
+{% if comparison.breakeven_note %}
+<div class="alert alert-info border-0 shadow-sm rounded-3 small mb-4">
+    <i class="bi bi-calculator me-1"></i><strong>Break-even Insight:</strong> {{ comparison.breakeven_note }}
+</div>
+{% endif %}
+
+<!-- Full Comparison Table -->
+<div class="app-card p-4 mb-4">
+    <h6 class="fw-bold mb-3" style="color:var(--navy-900);">Detailed Comparison Matrix</h6>
+    <div class="table-responsive">
+        <table class="table table-navy mb-0 rounded overflow-hidden">
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th class="text-end">Old Tax Regime</th>
+                    <th class="text-end">New Tax Regime</th>
+                    <th class="text-end">Difference (Old − New)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Gross Total Income</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.gross_total_income | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.gross_total_income | inr }}</td>
+                    <td class="text-end tabular-nums">₹0</td>
+                </tr>
+                <tr>
+                    <td>Total Eligible Deductions</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.total_deductions | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.total_deductions | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.total_deductions - comparison.new.total_deductions) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Taxable Income (u/s 288A)</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.taxable_income | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.taxable_income | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.taxable_income - comparison.new.taxable_income) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Tax at Slab Rates</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.slab_tax | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.slab_tax | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.slab_tax - comparison.new.slab_tax) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Section 87A Rebate</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.rebate_87a | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.rebate_87a | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.rebate_87a - comparison.new.rebate_87a) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Surcharge</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.surcharge | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.surcharge | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.surcharge - comparison.new.surcharge) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Health &amp; Education Cess (4%)</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.cess | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.cess | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.cess - comparison.new.cess) | inr }}</td>
+                </tr>
+                <tr class="table-row-total">
+                    <td>Final Tax Payable (u/s 288B)</td>
+                    <td class="text-end tabular-nums">{{ comparison.old.final_tax_payable | inr }}</td>
+                    <td class="text-end tabular-nums">{{ comparison.new.final_tax_payable | inr }}</td>
+                    <td class="text-end tabular-nums">{{ (comparison.old.final_tax_payable - comparison.new.final_tax_payable) | inr }}</td>
+                </tr>
+                <tr>
+                    <td>Effective Tax Rate</td>
+                    <td class="text-end tabular-nums">{{ "%.2f"|format(comparison.old.effective_tax_rate) }}%</td>
+                    <td class="text-end tabular-nums">{{ "%.2f"|format(comparison.new.effective_tax_rate) }}%</td>
+                    <td class="text-end tabular-nums">{{ "%.2f"|format(comparison.old.effective_tax_rate - comparison.new.effective_tax_rate) }}%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Deduction Eligibility Comparison -->
+<div class="app-card p-4">
+    <h6 class="fw-bold mb-3" style="color:var(--navy-900);">Deduction Availability by Regime (FY {{ active_fy }})</h6>
+    <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+            <thead class="table-light">
+                <tr><th>Deduction / Exemption</th><th class="text-end">Entered</th><th class="text-end">Old Regime Eligible</th><th class="text-end">New Regime Eligible</th></tr>
+            </thead>
+            <tbody>
+                {% for d in comparison.old.deduction_details %}
+                {% set nd = comparison.new.deduction_details[loop.index0] %}
+                <tr>
+                    <td>{{ d.label }}</td>
+                    <td class="text-end tabular-nums">{{ d.entered | inr }}</td>
+                    <td class="text-end tabular-nums fw-semibold">{{ d.eligible | inr }}</td>
+                    <td class="text-end tabular-nums {% if nd.eligible == 0 %}text-muted{% else %}text-success fw-semibold{% endif %}">{{ nd.eligible | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

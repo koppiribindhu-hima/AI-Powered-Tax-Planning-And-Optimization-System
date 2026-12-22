@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-navy mb-4">
+    <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+        <div class="col-lg-7">
+            <span class="badge bg-light text-dark fw-semibold px-3 py-2 rounded-pill mb-3">
+                <i class="bi bi-patch-check-fill text-primary me-1"></i> Verified Rules: FY 2025–26 &amp; FY 2026–27
+            </span>
+            <h1 class="display-5 fw-bold mb-3">Smart Indian Income Tax Planning, Powered by AI</h1>
+            <p class="lead text-white-50 mb-4" style="font-size: 1.05rem;">
+                Automate complex income tax calculations, compare the Old and New Tax Regimes side-by-side,
+                track eligible deductions, chat with a rule-grounded Google Gemini AI Assistant, and download crisp PDF tax reports.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% if current_user %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-light text-dark fw-semibold px-4 py-2 rounded-3">
+                    <i class="bi bi-speedometer2 me-1"></i> Open Dashboard
+                </a>
+                <a href="{{ url_for('comparison') }}" class="btn btn-outline-light px-4 py-2 rounded-3">
+                    <i class="bi bi-columns-gap me-1"></i> Compare Regimes
+                </a>
+                {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-light text-dark fw-semibold px-4 py-2 rounded-3">
+                    <i class="bi bi-person-plus me-1"></i> Get Started Free
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light px-4 py-2 rounded-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="bg-white text-dark rounded-4 p-4 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fw-bold" style="color:var(--navy-900);">FY {{ active_fy }} Quick Snapshot</span>
+                    <span class="badge rounded-pill" style="background:var(--navy-100);color:var(--navy-900);">Default: New Regime</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Standard Deduction (New)</span>
+                    <strong class="tabular-nums">₹75,000</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Standard Deduction (Old)</span>
+                    <strong class="tabular-nums">₹50,000</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Zero-Tax Limit (Salaried, New)</span>
+                    <strong class="text-success tabular-nums">₹12,75,000</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Section 87A Rebate (New / Old)</span>
+                    <strong class="tabular-nums">₹60,000 / ₹12,500</strong>
+                </div>
+                <div class="d-flex justify-content-between pt-2 small">
+                    <span class="text-muted">Health &amp; Education Cess</span>
+                    <strong class="tabular-nums">4%</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="app-card app-card-hover p-4 h-100">
+            <div class="feature-icon"><i class="bi bi-calculator"></i></div>
+            <h5 class="fw-bold mb-2" style="color:var(--navy-900);">Automated Calculator</h5>
+            <p class="small text-muted mb-0">Step-by-step slab calculation, Section 87A rebate, marginal relief, surcharge, and 4% cess.</p>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="app-card app-card-hover p-4 h-100">
+            <div class="feature-icon"><i class="bi bi-bar-chart-line"></i></div>
+            <h5 class="fw-bold mb-2" style="color:var(--navy-900);">Regime Comparison</h5>
+            <p class="small text-muted mb-0">Side-by-side Old vs New comparison with break-even insights and interactive Chart.js visuals.</p>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="app-card app-card-hover p-4 h-100">
+            <div class="feature-icon"><i class="bi bi-stars"></i></div>
+            <h5 class="fw-bold mb-2" style="color:var(--navy-900);">AI Tax Assistant</h5>
+            <p class="small text-muted mb-0">Google Gemini chatbot grounded strictly in verified Indian tax rules—never hallucinates limits.</p>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="app-card app-card-hover p-4 h-100">
+            <div class="feature-icon"><i class="bi bi-file-earmark-pdf"></i></div>
+            <h5 class="fw-bold mb-2" style="color:var(--navy-900);">PDF Tax Reports</h5>
+            <p class="small text-muted mb-0">Download structured reports with income, deductions, regime comparison, and AI recommendations.</p>
+        </div>
+    </div>
+</div>
+
+<div class="app-card p-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-6">
+            <h5 class="fw-bold mb-2" style="color:var(--navy-900);">FY 2025–26 &amp; FY 2026–27 Highlights</h5>
+            <ul class="small text-muted mb-0 ps-3">
+                <li class="mb-2"><strong>FY 2025–26 (AY 2026–27):</strong> {{ rules_2526.governing_law }}. Revised New Regime slabs from ₹4L to ₹24L+, ₹75,000 standard deduction, and ₹60,000 rebate u/s 87A.</li>
+                <li class="mb-2"><strong>FY 2026–27 (AY 2027–28):</strong> {{ rules_2627.governing_law }}. Core slabs, rebates, and cess remain unchanged; 50% metro HRA expands to <strong>Bengaluru, Hyderabad, Pune, and Ahmedabad</strong>.</li>
+                <li><strong>Employer NPS u/s 80CCD(2):</strong> Available under both regimes (up to 14% of Basic+DA under New Regime).</li>
+            </ul>
+        </div>
+        <div class="col-lg-6">
+            <div class="table-responsive">
+                <table class="table table-sm table-navy mb-0 rounded overflow-hidden">
+                    <thead>
+                        <tr>
+                            <th>New Regime Slab (FY 2025–26 &amp; 2026–27)</th>
+                            <th class="text-end">Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Up to ₹4,00,000</td><td class="text-end">Nil</td></tr>
+                        <tr><td>₹4,00,001 – ₹8,00,000</td><td class="text-end">5%</td></tr>
+                        <tr><td>₹8,00,001 – ₹12,00,000</td><td class="text-end">10%</td></tr>
+                        <tr><td>₹12,00,001 – ₹16,00,000</td><td class="text-end">15%</td></tr>
+                        <tr><td>₹16,00,001 – ₹20,00,000</td><td class="text-end">20%</td></tr>
+                        <tr><td>₹20,00,001 – ₹24,00,000</td><td class="text-end">25%</td></tr>
+                        <tr><td>Above ₹24,00,000</td><td class="text-end">30%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

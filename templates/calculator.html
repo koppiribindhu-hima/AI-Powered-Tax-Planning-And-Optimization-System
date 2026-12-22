@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Tax Calculator{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Income Tax Calculator</h1>
+        <p class="page-subtitle">Automated step-by-step calculation for FY {{ active_fy }} (AY {{ comparison.assessment_year }}) &middot; {{ rules.governing_law }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="POST" action="{{ url_for('calculator') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-navy btn-sm"><i class="bi bi-bookmark-check me-1"></i>Save Snapshot to History</button>
+        </form>
+        <a href="{{ url_for('comparison') }}" class="btn btn-outline-navy btn-sm">Side-by-Side Comparison &rarr;</a>
+    </div>
+</div>
+
+<div class="alert alert-light border shadow-sm rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <span class="badge-recommended me-2">Recommended</span>
+        <strong style="color:var(--navy-900);">{{ comparison.recommended_name }}</strong>
+        <span class="text-muted small ms-1">— {{ comparison.reason }}</span>
+    </div>
+    <strong class="text-success tabular-nums">Save {{ comparison.potential_savings | inr }}</strong>
+</div>
+
+<div class="row g-4">
+    {% for regime_key, title in [('new', 'New Tax Regime (Default)'), ('old', 'Old Tax Regime')] %}
+    {% set r = comparison[regime_key] %}
+    <div class="col-lg-6">
+        <div class="regime-card {% if comparison.recommended_regime == regime_key %}recommended{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0" style="color:var(--navy-900);">{{ title }}</h5>
+                {% if comparison.recommended_regime == regime_key %}
+                <span class="badge-recommended">Lower Tax</span>
+                {% endif %}
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-navy mb-0 rounded overflow-hidden">
+                    <thead>
+                        <tr><th>Calculation Step</th><th class="text-end">Amount (₹)</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for step in r.steps %}
+                        <tr class="{% if loop.last %}table-row-total{% endif %}">
+                            <td>{{ step.label }}</td>
+                            <td class="text-end tabular-nums">{{ step.amount | inr }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="small text-muted mb-2 fw-semibold">Slab-Wise Tax Breakdown</div>
+            <div class="table-responsive">
+                <table class="table table-sm small mb-0 border">
+                    <thead class="table-light">
+                        <tr><th>Income Slab</th><th class="text-end">Rate</th><th class="text-end">Taxable</th><th class="text-end">Tax</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for s in r.slab_breakdown %}
+                        <tr>
+                            <td>{{ s.range }}</td>
+                            <td class="text-end">{{ s.rate_pct }}%</td>
+                            <td class="text-end tabular-nums">{{ s.taxable_in_slab | inr }}</td>
+                            <td class="text-end tabular-nums">{{ s.tax | inr }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-between small mt-3 pt-2 border-top">
+                <span class="text-muted">Effective Tax Rate (on Gross Income)</span>
+                <strong class="tabular-nums">{{ "%.2f"|format(r.effective_tax_rate) }}%</strong>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

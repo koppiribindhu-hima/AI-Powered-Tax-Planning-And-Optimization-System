@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Profile &amp; Calculation History</h1>
+        <p class="page-subtitle">Manage your taxpayer profile preferences used for slab rates, NPS caps, and HRA metro tiers.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="app-card p-4">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-person-gear me-1"></i>Taxpayer Profile</h6>
+            <form method="POST" action="{{ url_for('profile') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-control bg-light" value="{{ user.email }}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label for="full_name" class="form-label">Full Name</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" value="{{ user.full_name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="age_group" class="form-label">Age Category</label>
+                    <select class="form-select" id="age_group" name="age_group">
+                        <option value="below_60" {% if user.age_group == 'below_60' %}selected{% endif %}>Below 60 Years</option>
+                        <option value="senior_60_80" {% if user.age_group == 'senior_60_80' %}selected{% endif %}>Senior Citizen (60–79 Years)</option>
+                        <option value="super_senior_80_plus" {% if user.age_group == 'super_senior_80_plus' %}selected{% endif %}>Super Senior Citizen (80+ Years)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="employment_type" class="form-label">Employment Type</label>
+                    <select class="form-select" id="employment_type" name="employment_type">
+                        <option value="private" {% if user.employment_type == 'private' %}selected{% endif %}>Private Sector</option>
+                        <option value="govt" {% if user.employment_type == 'govt' %}selected{% endif %}>Government Sector</option>
+                        <option value="self_employed" {% if user.employment_type == 'self_employed' %}selected{% endif %}>Self-Employed / Business</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="city" class="form-label">City (for HRA metro tier)</label>
+                    <input type="text" class="form-control" id="city" name="city" value="{{ user.city }}">
+                </div>
+                <div class="mb-3">
+                    <label for="preferred_fy" class="form-label">Default Financial Year</label>
+                    <select class="form-select" id="preferred_fy" name="preferred_fy">
+                        {% for fy in supported_fys %}
+                        <option value="{{ fy }}" {% if user.preferred_fy == fy %}selected{% endif %}>FY {{ fy }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-navy w-100"><i class="bi bi-save me-1"></i>Save Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="app-card p-4">
+            <h6 class="fw-bold mb-3" style="color:var(--navy-900);"><i class="bi bi-clock-history me-1"></i>Saved Tax Calculation History</h6>
+            {% if history %}
+            <div class="table-responsive">
+                <table class="table table-sm table-navy mb-0 rounded overflow-hidden">
+                    <thead>
+                        <tr>
+                            <th>FY</th>
+                            <th class="text-end">Old Tax</th>
+                            <th class="text-end">New Tax</th>
+                            <th class="text-end">Diff</th>
+                            <th>Best</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in history %}
+                        <tr>
+                            <td>{{ h.financial_year }}</td>
+                            <td class="text-end tabular-nums">{{ h.old_tax_payable | inr }}</td>
+                            <td class="text-end tabular-nums">{{ h.new_tax_payable | inr }}</td>
+                            <td class="text-end tabular-nums text-success">{{ h.tax_difference | inr }}</td>
+                            <td><span class="badge bg-success-subtle text-success">{{ h.recommended_regime|upper }}</span></td>
+                            <td class="small text-muted">{{ h.compared_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="small text-muted mb-0">No calculation history yet. Save your income and deductions to automatically record comparisons.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
